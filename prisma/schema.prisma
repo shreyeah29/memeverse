@@ -1,0 +1,124 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector]
+}
+
+model Actor {
+  id        String         @id @default(cuid())
+  name      String         @unique
+  imageUrl  String?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  memes     MemeTemplate[]
+}
+
+model Movie {
+  id        String         @id @default(cuid())
+  title     String         @unique
+  year      Int?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  memes     MemeTemplate[]
+}
+
+model Emotion {
+  id        String         @id @default(cuid())
+  name      String         @unique
+  slug      String         @unique
+  color     String?
+  createdAt DateTime       @default(now())
+  memes     MemeTemplate[] @relation("MemeEmotions")
+}
+
+model Tag {
+  id        String         @id @default(cuid())
+  name      String         @unique
+  slug      String         @unique
+  createdAt DateTime       @default(now())
+  memes     MemeTemplate[] @relation("MemeTags")
+}
+
+model MemeTemplate {
+  id                    String    @id @default(cuid())
+  title                 String
+  description           String
+  imageUrl              String
+  cloudinaryId          String?
+  language              String    @default("telugu")
+  actorId               String?
+  movieId               String?
+  actor                 Actor?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  movie                 Movie?    @relation(fields: [movieId], references: [id], onDelete: SetNull)
+  emotions              Emotion[] @relation("MemeEmotions")
+  tags                  Tag[]     @relation("MemeTags")
+  descriptionEmbedding  Unsupported("vector(1536)")?
+  tagsEmbedding         Unsupported("vector(1536)")?
+  viewCount             Int       @default(0)
+  favoriteCount         Int       @default(0)
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  favorites             Favorite[]
+  recentlyViewed        RecentlyViewed[]
+  collectionItems       CollectionItem[]
+
+  @@index([language])
+  @@index([viewCount])
+}
+
+model Favorite {
+  id             String       @id @default(cuid())
+  sessionId      String
+  memeTemplateId String
+  memeTemplate   MemeTemplate @relation(fields: [memeTemplateId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+
+  @@unique([sessionId, memeTemplateId])
+  @@index([sessionId])
+}
+
+model Collection {
+  id        String           @id @default(cuid())
+  sessionId String
+  name      String
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  items     CollectionItem[]
+
+  @@index([sessionId])
+}
+
+model CollectionItem {
+  id             String       @id @default(cuid())
+  collectionId   String
+  memeTemplateId String
+  collection     Collection   @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  memeTemplate   MemeTemplate @relation(fields: [memeTemplateId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+
+  @@unique([collectionId, memeTemplateId])
+}
+
+model RecentlyViewed {
+  id             String       @id @default(cuid())
+  sessionId      String
+  memeTemplateId String
+  memeTemplate   MemeTemplate @relation(fields: [memeTemplateId], references: [id], onDelete: Cascade)
+  viewedAt       DateTime     @default(now())
+
+  @@index([sessionId, viewedAt])
+}
+
+model SearchHistory {
+  id        String   @id @default(cuid())
+  sessionId String
+  query     String
+  createdAt DateTime @default(now())
+
+  @@index([sessionId, createdAt])
+}
