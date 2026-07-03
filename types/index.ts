@@ -9,6 +9,7 @@ export interface MemeTemplate {
   movie?: Movie | null;
   emotions?: Emotion[];
   tags?: Tag[];
+  situations?: string[];
   viewCount?: number;
   favoriteCount?: number;
   similarity?: number;
@@ -48,6 +49,8 @@ export interface SearchResult {
   savageReactions: MemeTemplate[];
   funnyAlternatives: MemeTemplate[];
   extractedEmotions: string[];
+  caption?: string[];
+  captionAlternates?: string[][];
 }
 
 export interface SearchHistoryItem {

@@ -9,6 +9,43 @@ datasource db {
   extensions = [vector]
 }
 
+enum MemeStatus {
+  pending
+  approved
+  rejected
+  duplicate
+}
+
+enum CollectionSource {
+  reddit
+  pinterest
+  website
+  url
+  zip
+  manual
+}
+
+enum JobStatus {
+  pending
+  running
+  completed
+  failed
+  cancelled
+}
+
+enum CollectedItemStatus {
+  discovered
+  downloading
+  downloaded
+  analyzing
+  analyzed
+  duplicate
+  failed
+  pending_review
+  approved
+  rejected
+}
+
 model Actor {
   id        String         @id @default(cuid())
   name      String         @unique
@@ -45,30 +82,105 @@ model Tag {
 }
 
 model MemeTemplate {
-  id                    String    @id @default(cuid())
-  title                 String
-  description           String
-  imageUrl              String
-  cloudinaryId          String?
-  language              String    @default("telugu")
-  actorId               String?
-  movieId               String?
-  actor                 Actor?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
-  movie                 Movie?    @relation(fields: [movieId], references: [id], onDelete: SetNull)
-  emotions              Emotion[] @relation("MemeEmotions")
-  tags                  Tag[]     @relation("MemeTags")
-  descriptionEmbedding  Unsupported("vector(1536)")?
-  tagsEmbedding         Unsupported("vector(1536)")?
-  viewCount             Int       @default(0)
-  favoriteCount         Int       @default(0)
-  createdAt             DateTime  @default(now())
-  updatedAt             DateTime  @updatedAt
-  favorites             Favorite[]
-  recentlyViewed        RecentlyViewed[]
-  collectionItems       CollectionItem[]
+  id                   String     @id @default(cuid())
+  title                String
+  description          String
+  imageUrl             String
+  cloudinaryId         String?
+  imageHash            String?    @unique
+  language             String     @default("telugu")
+  actorId              String?
+  movieId              String?
+  actor                Actor?     @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  movie                Movie?     @relation(fields: [movieId], references: [id], onDelete: SetNull)
+  emotions             Emotion[]  @relation("MemeEmotions")
+  tags                 Tag[]      @relation("MemeTags")
+  situations           String[]   @default([])
+  confidenceScore      Float?
+  sourceUrl            String?
+  status               MemeStatus @default(pending)
+  descriptionEmbedding Unsupported("vector(1536)")?
+  tagsEmbedding        Unsupported("vector(1536)")?
+  viewCount            Int        @default(0)
+  favoriteCount        Int        @default(0)
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
+  collectedItem        CollectedMeme?
+  favorites            Favorite[]
+  recentlyViewed       RecentlyViewed[]
+  collectionItems      CollectionItem[]
 
   @@index([language])
   @@index([viewCount])
+  @@index([status])
+}
+
+model CollectionJob {
+  id              String           @id @default(cuid())
+  source          CollectionSource
+  sourceConfig    Json             @default("{}")
+  status          JobStatus        @default(pending)
+  imagesDiscovered Int             @default(0)
+  imagesDownloaded Int             @default(0)
+  duplicatesRemoved Int            @default(0)
+  imagesAnalyzed  Int              @default(0)
+  imagesFailed    Int              @default(0)
+  awaitingReview  Int              @default(0)
+  maxRetries      Int              @default(3)
+  retryCount      Int              @default(0)
+  errorMessage    String?
+  logs            CollectionLog[]
+  items           CollectedMeme[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  startedAt       DateTime?
+  completedAt     DateTime?
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model CollectedMeme {
+  id              String              @id @default(cuid())
+  jobId           String
+  job             CollectionJob       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  status          CollectedItemStatus @default(discovered)
+  sourceUrl       String?
+  tempImagePath   String?
+  imageHash       String?
+  imageUrl        String?
+  cloudinaryId    String?
+  actorName       String?
+  movieName       String?
+  emotions        String[]            @default([])
+  situations      String[]            @default([])
+  description     String?
+  tags            String[]            @default([])
+  confidenceScore Float?
+  aiRawResponse   Json?
+  errorMessage    String?
+  retryCount      Int                 @default(0)
+  maxRetries      Int                 @default(3)
+  memeTemplateId  String?             @unique
+  memeTemplate    MemeTemplate?       @relation(fields: [memeTemplateId], references: [id], onDelete: SetNull)
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@index([jobId])
+  @@index([status])
+  @@index([imageHash])
+}
+
+model CollectionLog {
+  id        String        @id @default(cuid())
+  jobId     String
+  job       CollectionJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  level     String        @default("info")
+  message   String
+  metadata  Json?
+  createdAt DateTime      @default(now())
+
+  @@index([jobId, createdAt])
 }
 
 model Favorite {

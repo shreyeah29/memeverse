@@ -8,11 +8,15 @@ import {
   Tag,
   Smile,
   ArrowLeft,
+  Radar,
+  ClipboardCheck,
 } from "lucide-react";
 import { APP_NAME } from "@/lib/constants";
 
 const NAV_ITEMS = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/admin/collector", label: "Collector", icon: Radar },
+  { href: "/admin/review", label: "Review Queue", icon: ClipboardCheck },
   { href: "/admin/upload", label: "Upload Meme", icon: Upload },
   { href: "/admin/templates", label: "Templates", icon: Image },
   { href: "/admin/actors", label: "Actors", icon: Users },

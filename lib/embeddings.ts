@@ -26,21 +26,21 @@ export async function extractEmotionsFromQuery(query: string): Promise<string[]>
     return extractMockEmotions(query);
   }
 
-  const response = await openai.chat.completions.create({
-    model: "gpt-4o-mini",
-    messages: [
-      {
-        role: "system",
-        content:
-          "Extract 2-4 emotions from the user's situation. Return only a JSON array of lowercase emotion words like angry, funny, savage, sad, shocked, confused, happy, sarcastic, waiting, disappointed.",
-      },
-      { role: "user", content: query },
-    ],
-    temperature: 0.3,
-    max_tokens: 100,
-  });
-
   try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [
+        {
+          role: "system",
+          content:
+            "Extract 2-4 emotions from the user's situation. Return only a JSON array of lowercase emotion words like angry, funny, savage, sad, shocked, confused, happy, sarcastic, waiting, disappointed.",
+        },
+        { role: "user", content: query },
+      ],
+      temperature: 0.3,
+      max_tokens: 100,
+    });
+
     const content = response.choices[0]?.message?.content || "[]";
     return JSON.parse(content);
   } catch {

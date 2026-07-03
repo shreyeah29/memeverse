@@ -20,6 +20,9 @@
 # production
 /build
 
+# collector temp storage
+/tmp
+
 # misc
 .DS_Store
 *.pem
@@ -44,3 +47,4 @@ yarn-error.log*
 next-env.d.ts
 
 /app/generated/prisma
+untitled folder.zip

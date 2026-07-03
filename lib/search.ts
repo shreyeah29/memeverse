@@ -1,7 +1,7 @@
 import { db } from "./db";
 import { generateEmbedding, extractEmotionsFromQuery } from "./embeddings";
 import type { MemeTemplate, SearchResult } from "@/types";
-import { MOCK_MEMES } from "./mock-data";
+import { PERSONAL_MEMES } from "./personal-memes";
 
 export async function semanticSearch(query: string): Promise<SearchResult> {
   const extractedEmotions = await extractEmotionsFromQuery(query);
@@ -41,6 +41,7 @@ export async function semanticSearch(query: string): Promise<SearchResult> {
       LEFT JOIN "Actor" a ON m."actorId" = a.id
       LEFT JOIN "Movie" mv ON m."movieId" = mv.id
       WHERE m."descriptionEmbedding" IS NOT NULL
+        AND m.status = 'approved'
       ORDER BY m."descriptionEmbedding" <=> ${embeddingStr}::vector
       LIMIT 12
     `;
@@ -67,8 +68,9 @@ export async function semanticSearch(query: string): Promise<SearchResult> {
 
 function mockSemanticSearch(query: string, extractedEmotions: string[]): SearchResult {
   const queryWords = query.toLowerCase().split(/\s+/);
-  const scored = MOCK_MEMES.map((meme) => {
-    const text = `${meme.title} ${meme.description} ${meme.tags?.map((t) => t.name).join(" ")} ${meme.emotions?.map((e) => e.name).join(" ")}`.toLowerCase();
+  const scored = PERSONAL_MEMES.map((meme) => {
+    const situations = meme.situations || [];
+    const text = `${meme.title} ${meme.description} ${situations.join(" ")} ${meme.tags?.map((t) => t.name).join(" ")} ${meme.emotions?.map((e) => e.name).join(" ")}`.toLowerCase();
     let score = 0;
     queryWords.forEach((word) => {
       if (text.includes(word)) score += 1;
@@ -108,12 +110,13 @@ function categorizeResults(
 export async function getTrendingMemes(limit = 8): Promise<MemeTemplate[]> {
   try {
     return await db.memeTemplate.findMany({
+      where: { status: "approved" },
       take: limit,
       orderBy: { viewCount: "desc" },
       include: { actor: true, movie: true, emotions: true, tags: true },
     });
   } catch {
-    return MOCK_MEMES.slice(0, limit);
+    return PERSONAL_MEMES.slice(0, limit);
   }
 }
 
@@ -125,7 +128,7 @@ export async function getActorsWithCount() {
     });
   } catch {
     const actors = new Map<string, number>();
-    MOCK_MEMES.forEach((m) => {
+    PERSONAL_MEMES.forEach((m) => {
       if (m.actor) {
         actors.set(m.actor.name, (actors.get(m.actor.name) || 0) + 1);
       }
@@ -144,7 +147,7 @@ export async function getEmotions() {
     return await db.emotion.findMany({ orderBy: { name: "asc" } });
   } catch {
     const emotions = new Map<string, { id: string; name: string; slug: string; color?: string | null }>();
-    MOCK_MEMES.forEach((m) => {
+    PERSONAL_MEMES.forEach((m) => {
       m.emotions?.forEach((e) => emotions.set(e.slug, e));
     });
     return Array.from(emotions.values());

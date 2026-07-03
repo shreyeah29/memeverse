@@ -49,7 +49,7 @@
 }
 
 :root {
-  --background: oklch(0.13 0.01 285);
+  --background: oklch(0.1 0.005 285);
   --foreground: oklch(0.95 0.01 285);
   --card: oklch(0.17 0.015 285);
   --card-foreground: oklch(0.95 0.01 285);
@@ -114,4 +114,39 @@
   html {
     @apply font-sans;
   }
+}
+
+.hero-title {
+  font-size: clamp(2.75rem, 9vw, 5.25rem);
+  letter-spacing: 0.02em;
+}
+
+.hero-title-shadow {
+  position: absolute;
+  inset: 0;
+  color: #000000;
+  filter: url(#hero-text-roughen-heavy);
+  transform: scale(1.04);
+  text-shadow:
+    2px 0 0 #000,
+    -2px 0 0 #000,
+    0 2px 0 #000,
+    0 -2px 0 #000,
+    3px 3px 0 #000,
+    -3px 3px 0 #000,
+    3px -3px 0 #000,
+    -3px -3px 0 #000;
+}
+
+.hero-title-main {
+  position: relative;
+  color: #ffffff;
+  -webkit-text-stroke: 2px #000000;
+  paint-order: stroke fill;
+  filter: url(#hero-text-roughen);
+  text-shadow:
+    2px 2px 0 #000,
+    -2px 2px 0 #000,
+    2px -2px 0 #000,
+    -2px -2px 0 #000;
 }
